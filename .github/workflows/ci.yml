@@ -24,7 +24,9 @@ jobs:
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
+        with:
+          fetch-depth: 0
+          
       - name: Configurar Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -54,6 +56,11 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
+          
+      - name: Analizar calidad con SonarQube
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   seguridad:
     runs-on: ubuntu-latest
