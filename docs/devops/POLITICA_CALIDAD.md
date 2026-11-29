@@ -59,3 +59,47 @@ El primer comando coincide con el control de CI. Un fallo de prueba o del umbral
 - La corrección de vulnerabilidades debe verificarse mediante un nuevo escaneo.
 - Los cambios de imagen base deben superar las validaciones funcionales correspondientes.
 - Las referencias SHA-256 de las imágenes base deben revisarse y actualizarse cuando corresponda.
+
+
+
+## Integración de SonarQube Cloud - E3
+
+El análisis de SonarQube Cloud se incorpora al job
+pruebas de GitHub Actions.
+
+- Quality Gate: Sonar way.
+- Cobertura mínima de Pytest: 80%.
+- Importación del informe coverage.xml.
+- Quality Gate obligatorio mediante sonar.qualitygate.wait.
+- Bloqueo de imagen y despliegue ante incumplimientos.
+- Protección de las ramas main y develop.
+
+La integración fue validada mediante el PR #29
+y el pipeline #57.
+
+## Demostración de incumplimiento controlado - IE6
+
+Se creó la rama feature/e3-prueba-bloqueo para
+introducir temporalmente un error en la métrica
+de disponibilidad de MySQL.
+
+La prueba test_inventory_database_failure detectó
+el comportamiento incorrecto.
+
+Resultados del pipeline #62:
+
+| Control | Resultado |
+|---|---|
+| Pruebas automatizadas | Failure |
+| Seguridad Snyk | Success |
+| Construcción de imagen | Skipped |
+| Despliegue | Skipped |
+| Integración del PR | Bloqueada |
+
+El PR #31 corresponde exclusivamente a una
+demostración de incumplimiento y no debe fusionarse.
+
+El código de las ramas estables permanece sin
+el error introducido para la demostración.
+
+Las evidencias se encuentran en capturas/E3/.
