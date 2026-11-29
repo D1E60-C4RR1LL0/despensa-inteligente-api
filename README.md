@@ -1014,6 +1014,30 @@ La implementación E2 se integró mediante el [PR #17](https://github.com/D1E60-
 
 Conservar los informes necesarios antes de su vencimiento. En el desarrollo y la documentación técnica se utilizó Codex como herramienta de apoyo.
 
+
+## Despliegue en AWS - Evaluación 3
+
+Despensa Inteligente API se encuentra desplegada en
+AWS EC2 mediante Docker Compose, reutilizando la imagen
+Docker validada por el pipeline CI/CD.
+
+El entorno incorpora Prometheus, Grafana, cAdvisor y
+AWS CloudWatch Logs para la observabilidad de los
+servicios desplegados.
+
+### Archivos de configuración
+
+- `docker-compose.aws.yml`: integración con CloudWatch.
+- `scripts/deploy_aws.sh`: automatización del despliegue.
+- `docs/devops/DESPLIEGUE_AWS.md`: documentación técnica.
+- `capturas/E3/`: evidencias de implementación.
+
+### Documentación
+
+[Despliegue en AWS EC2](docs/devops/DESPLIEGUE_AWS.md)
+
+
+
 ## Licencia
 
 Este proyecto mantiene la licencia definida originalmente para la API.
