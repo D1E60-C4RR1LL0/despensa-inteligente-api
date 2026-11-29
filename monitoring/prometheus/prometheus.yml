@@ -26,3 +26,7 @@ scrape_configs:
   - job_name: "cadvisor"
     static_configs:
       - targets: ["cadvisor:8080"]
+
+  - job_name: "despensa-cicd"
+    static_configs:
+      - targets: ["ci-exporter:9100"]

@@ -90,6 +90,40 @@ La alarma de MySQL está configurada, pero su activación independiente todavía
 
 Las pruebas automatizadas incluyen la validación de métricas HTTP, métricas de inventario y el comportamiento ante errores de consultas a la base de datos.
 
+
+## Indicadores CI/CD
+
+El pipeline genera automaticamente indicadores a partir
+de los informes de cobertura de Pytest y los resultados
+del despliegue simulado.
+
+El script scripts/export_ci_metrics.py genera el archivo
+ci_metrics.prom, conservado como artefacto de GitHub Actions.
+
+Node Exporter utiliza su colector de archivos de texto
+para exponer los indicadores a Prometheus. Grafana los
+visualiza en la seccion Indicadores CI/CD.
+
+### Resultados del pipeline #59
+
+| Indicador | Resultado |
+|---|---|
+| Cobertura de pruebas | 93,2% |
+| Tiempo de despliegue y validacion | 35,4 segundos |
+| Targets disponibles | 5 de 5 |
+| Quality Gate | Aprobado |
+
+### Limitaciones
+
+La generacion del artefacto y la recoleccion de metricas
+son automaticas. La transferencia del archivo de metricas
+al entorno de observabilidad se realiza manualmente.
+
+Los indicadores fueron validados en el entorno local.
+El tiempo informado corresponde al despliegue simulado
+del pipeline, no al despliegue en AWS EC2.
+
+
 ## 8. Evidencias
 
 Las capturas de las validaciones se encuentran en el directorio capturas/E3/.
