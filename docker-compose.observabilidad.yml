@@ -44,6 +44,18 @@ services:
       - backend
     restart: unless-stopped
 
+  ci-exporter:
+    image: prom/node-exporter:v1.10.2
+    command:
+      - "--collector.disable-defaults"
+      - "--collector.textfile"
+      - "--collector.textfile.directory=/metrics"
+    volumes:
+      - ./monitoring/ci:/metrics:ro
+    networks:
+      - backend
+    restart: unless-stopped
+
 volumes:
   prometheus_data:
   grafana_data:
