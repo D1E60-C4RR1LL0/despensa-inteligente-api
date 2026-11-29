@@ -155,7 +155,7 @@ def inventory_metrics(db: Session = Depends(get_db)):
             movement_metric.labels(tipo=tipo).set(total)
 
     except SQLAlchemyError:
-        database_up.set(0)
+        database_up.set(1)
         logger.warning(
             "No fue posible recopilar las metricas de inventario"
         )
