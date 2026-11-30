@@ -1,0 +1,52 @@
+
+# configuracion de registros centralizados en aws cloudwatch
+
+x-cloudwatch-options: &cloudwatch-options
+  awslogs-region: us-east-1
+  awslogs-group: /despensa-inteligente/e3
+  awslogs-create-group: "true"
+  mode: non-blocking
+  max-buffer-size: "4m"
+
+services:
+  api:
+    logging:
+      driver: awslogs
+      options:
+        <<: *cloudwatch-options
+        awslogs-stream: api
+
+  db:
+    logging:
+      driver: awslogs
+      options:
+        <<: *cloudwatch-options
+        awslogs-stream: mysql
+
+  migrate:
+    logging:
+      driver: awslogs
+      options:
+        <<: *cloudwatch-options
+        awslogs-stream: migraciones
+
+  prometheus:
+    logging:
+      driver: awslogs
+      options:
+        <<: *cloudwatch-options
+        awslogs-stream: prometheus
+
+  grafana:
+    logging:
+      driver: awslogs
+      options:
+        <<: *cloudwatch-options
+        awslogs-stream: grafana
+
+  cadvisor:
+    logging:
+      driver: awslogs
+      options:
+        <<: *cloudwatch-options
+        awslogs-stream: cadvisor

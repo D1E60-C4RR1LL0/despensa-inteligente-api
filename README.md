@@ -35,6 +35,7 @@ Además, esta entrega incorpora un flujo de trabajo basado en **Git**, integraci
 - [Seguridad del pipeline](#seguridad-del-pipeline)
 - [Política de calidad y gobernanza](#política-de-calidad-y-gobernanza)
 - [Documentación de la API](#documentación-de-la-api)
+- [Monitoreo y observabilidad](#monitoreo-y-observabilidad)
 - [Estado del proyecto](#estado-del-proyecto)
 - [Trazabilidad y evidencias CI/CD](#trazabilidad-y-evidencias-cicd)
 
@@ -496,15 +497,20 @@ on:
 
 ```mermaid
 flowchart TD
-    cambio[Push o Pull Request] --> pruebas[PyTest]
+    cambio[Push o Pull Request] --> pruebas[Pytest y cobertura]
     cambio --> seguridad[Snyk Code y dependencias]
-    pruebas --> imagen[Build y auditoría Compose]
+    pruebas --> imagen[Construir imagen Docker]
     seguridad --> imagen
-    imagen --> artefacto[Imagen validada e ID]
+    imagen --> container[Snyk Container]
+    container --> decision{Escaneo aprobado}
+    decision -->|No| bloqueo[Bloquear pipeline]
+    decision -->|Sí| auditoria[Auditoría Compose]
+    auditoria --> artefacto[Imagen validada e ID]
     artefacto --> despliegue[Despliegue Compose en otro runner]
     despliegue --> validacion[Validación HTTP y MySQL]
     validacion --> reporte[Reporte de trazabilidad y limpieza]
 ```
+
 
 ## Rol de GitHub Actions dentro de CI/CD
 
@@ -763,8 +769,9 @@ Construir la imagen desde la raíz:
 docker build --tag inventory-api:e2-docker .
 ```
 
-La imagen usa Python 3.12, ejecuta Uvicorn en `0.0.0.0:8000` como usuario `app` y recibe `DATABASE_URL` y `JWT_SECRET_KEY` en tiempo de ejecución. Incluye Alembic, pero las migraciones se ejecutan explícitamente antes de arrancar el servidor. `.dockerignore` limita el contexto a los archivos necesarios y excluye `.env`, Git, entornos virtuales, pruebas y bases locales.
+La imagen utiliza Python 3.12 sobre Alpine Linux 3.24, con una referencia SHA-256 fijada en el Dockerfile. Durante la construcción se actualiza el paquete `krb5-libs` mediante `apk` para incorporar las correcciones de seguridad disponibles.
 
+La API ejecuta Uvicorn en `0.0.0.0:8000` como usuario no root `app`, con UID y GID 10001, y recibe `DATABASE_URL` y `JWT_SECRET_KEY` en tiempo de ejecución. Incluye Alembic, pero las migraciones se ejecutan explícitamente antes de arrancar el servidor. `.dockerignore` limita el contexto a los archivos necesarios y excluye `.env`, Git, entornos virtuales, pruebas y bases locales.
 Para una comprobación completa y desechable con MySQL, incluido el arranque real del servidor y peticiones HTTP:
 
 ```powershell
@@ -856,6 +863,48 @@ Se solicita salida JSON de Snyk y se conserva como artefacto durante 14 días. E
 
 El registro público acepta únicamente el rol `user`, que también es el valor predeterminado. Intentar crear un administrador mediante `/signup` devuelve HTTP 422. Las cuentas administrativas existentes conservan sus permisos.
 
+
+## Escaneo de imágenes Docker con Snyk Container
+
+El job `imagen` incorpora un análisis de seguridad mediante Snyk Container después de construir la imagen Docker y antes de ejecutar la auditoría Compose.
+
+El análisis utiliza el umbral `high`, incluyendo vulnerabilidades de severidad alta y crítica. Un resultado distinto de cero impide completar el job y bloquea el despliegue.
+
+### Resultados de las validaciones locales
+
+| Indicador | Bookworm | Trixie | Alpine corregido |
+|---|---:|---:|---:|
+| Vulnerabilidades altas | 13 | 2 | 0 |
+| Vulnerabilidades críticas | 1 | 0 | 0 |
+| Tamaño de imagen | 214 MB | 210 MB | 147 MB |
+| Escaneo aprobado | No | No | Sí |
+
+La imagen Alpine corregida utiliza Python 3.12 y el paquete
+`krb5-libs` en su versión 1.22.3-r0 durante la validación realizada.
+
+### Ejecución local
+
+```powershell
+docker build -t inventory-api:security-review .
+snyk container test inventory-api:security-review --file=Dockerfile --severity-threshold=high
+```
+
+### Evidencias automatizadas
+
+El workflow está configurado para generar el archivo
+`.security-reports/snyk-container.json` y conservarlo mediante
+el artefacto `snyk-container-<SHA>` durante 30 días.
+
+El escaneo local de la imagen final aprobó con código 0.
+También se validaron el reporte JSON, la auditoría Compose
+y las 134 pruebas automatizadas en el entorno de desarrollo,
+manteniendo una cobertura global del 92,74%.
+
+El escaneo corresponde a la imagen de la API y sus dependencias.
+No acredita por sí solo la seguridad de la imagen MySQL ni de
+otros servicios del entorno.
+
+
 ---
 
 # Política de calidad y gobernanza
@@ -886,6 +935,39 @@ http://localhost:8000/redoc
 
 ---
 
+
+## Monitoreo y observabilidad — E3
+
+La aplicación incorpora un entorno de observabilidad
+mediante Prometheus, Grafana y cAdvisor.
+
+El monitoreo contempla métricas HTTP, disponibilidad,
+latencia, errores, recursos de contenedores e indicadores
+específicos del inventario.
+
+### Accesos del entorno local E3
+
+| Servicio | Dirección |
+|---|---|
+| FastAPI | http://localhost:8001/docs |
+| Métricas HTTP | http://localhost:8001/metrics |
+| Métricas de inventario | http://localhost:8001/metrics/inventario |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3000 |
+
+### Resultados de pruebas
+
+- 137 pruebas automatizadas aprobadas.
+- Cobertura global del 93,22%.
+- Dashboard personalizado de 12 paneles.
+- Detección automática de caída y recuperación de FastAPI.
+
+Para consultar la arquitectura, configuración, métricas,
+alarmas y validaciones realizadas, revisar la
+[documentación de observabilidad](docs/devops/OBSERVABILIDAD.md).
+
+
+
 # Estado del proyecto
 
 | Componente | Estado |
@@ -910,6 +992,8 @@ http://localhost:8000/redoc
 | Límites y medición de recursos | ✅ Integrados mediante PR #15; cuotas y funcionamiento verificados en CI de develop |
 | Dependabot | ✅ Configuración semanal en main; 0 alertas abiertas, 50 corregidas y 0 descartadas al 01-11-2026 |
 | Producción simulada E2 en main | ✅ PR #17 integrado y cuatro jobs aprobados; imagen, cuotas, capacidad y limpieza comprobadas |
+| Snyk Container | ✅ Integrado y aprobado en CI/CD |
+| Imagen Alpine corregida | ✅ Escaneo y auditoría Compose aprobados |
 
 ---
 
@@ -926,8 +1010,90 @@ La implementación E2 se integró mediante el [PR #17](https://github.com/D1E60-
 | `deployment-<SHA>` | Identidad, ambiente, comprobaciones y limpieza | 30 días |
 | `capacity-<SHA>` | Comparación y cuatro repeticiones con cuotas y métricas | 30 días |
 | `api-image-<SHA>` | Imagen validada transferida entre jobs | 1 día |
+| `snyk-container-<SHA>` | Análisis de vulnerabilidades de la imagen Docker en JSON | 30 días |
 
 Conservar los informes necesarios antes de su vencimiento. En el desarrollo y la documentación técnica se utilizó Codex como herramienta de apoyo.
+
+
+## Despliegue en AWS - Evaluación 3
+
+Despensa Inteligente API se encuentra desplegada en
+AWS EC2 mediante Docker Compose, reutilizando la imagen
+Docker validada por el pipeline CI/CD.
+
+El entorno incorpora Prometheus, Grafana, cAdvisor y
+AWS CloudWatch Logs para la observabilidad de los
+servicios desplegados.
+
+### Archivos de configuración
+
+- `docker-compose.aws.yml`: integración con CloudWatch.
+- `scripts/deploy_aws.sh`: automatización del despliegue.
+- `docs/devops/DESPLIEGUE_AWS.md`: documentación técnica.
+- `capturas/E3/`: evidencias de implementación.
+
+### Documentación
+
+[Despliegue en AWS EC2](docs/devops/DESPLIEGUE_AWS.md)
+
+
+
+## Resultados finales - Evaluación 3
+
+### Indicadores de evaluación
+
+| Indicador | Implementación |
+|---|---|
+| IE1 | Prometheus, Grafana, cAdvisor y CloudWatch Logs |
+| IE2 | Despliegue AWS EC2 mediante Docker Compose |
+| IE3 | Dashboard de observabilidad e indicadores CI/CD |
+| IE4 | Documentación técnica de las integraciones |
+| IE5 | SonarQube, Snyk y protección de ramas |
+| IE6 | Demostración de bloqueo ante fallos de calidad |
+
+### Resultados obtenidos
+
+- 137 pruebas automatizadas aprobadas en la validación E3.
+- Cobertura de pruebas del 93,2% en el pipeline #59.
+- Tiempo de despliegue simulado y validación: 35,4 segundos.
+- Cinco targets de Prometheus disponibles en el entorno local.
+- Dashboard final de 15 paneles de indicadores.
+- Quality Gate de SonarQube aprobado.
+- Seis servicios integrados con AWS CloudWatch Logs.
+- Protección de las ramas main y develop.
+- Bloqueo de construcción y despliegue ante un
+  incumplimiento de calidad.
+
+### Trazabilidad de la implementación
+
+| Pull Request | Implementación |
+|---|---|
+| #26 | Seguridad de imágenes Docker |
+| #27 | Observabilidad y monitoreo |
+| #28 | AWS EC2 y CloudWatch |
+| #29 | SonarQube Cloud y Quality Gate |
+| #30 | Indicadores CI/CD |
+| #31 | Prueba de bloqueo IE6, cerrada sin fusionar |
+| #32 | Documentación y evidencias |
+
+### Documentación técnica
+
+- [Observabilidad](docs/devops/OBSERVABILIDAD.md)
+- [Despliegue AWS](docs/devops/DESPLIEGUE_AWS.md)
+- [Política de calidad](docs/devops/POLITICA_CALIDAD.md)
+- [Protección de ramas](docs/devops/branch-protection.json)
+- [Evidencias E3](capturas/E3/)
+- [GitHub Actions](https://github.com/D1E60-C4RR1LL0/despensa-inteligente-api/actions)
+
+### Limitaciones del entorno
+
+- AWS Academy dispone de sesiones y presupuesto limitados.
+- El despliegue en EC2 se automatiza mediante un script Bash.
+- Los indicadores CI/CD se generan automáticamente,
+  pero su transferencia a Prometheus es manual.
+- Los resultados de los dashboards corresponden a las
+  ejecuciones y ambientes identificados en las evidencias.
+
 
 ## Licencia
 
