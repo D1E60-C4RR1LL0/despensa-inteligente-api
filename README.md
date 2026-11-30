@@ -992,7 +992,7 @@ alarmas y validaciones realizadas, revisar la
 | Límites y medición de recursos | ✅ Integrados mediante PR #15; cuotas y funcionamiento verificados en CI de develop |
 | Dependabot | ✅ Configuración semanal en main; 0 alertas abiertas, 50 corregidas y 0 descartadas al 01-11-2026 |
 | Producción simulada E2 en main | ✅ PR #17 integrado y cuatro jobs aprobados; imagen, cuotas, capacidad y limpieza comprobadas |
-| Snyk Container | ✅ Validado localmente; ejecución CI pendiente |
+| Snyk Container | ✅ Integrado y aprobado en CI/CD |
 | Imagen Alpine corregida | ✅ Escaneo y auditoría Compose aprobados |
 
 ---
@@ -1036,6 +1036,63 @@ servicios desplegados.
 
 [Despliegue en AWS EC2](docs/devops/DESPLIEGUE_AWS.md)
 
+
+
+## Resultados finales - Evaluación 3
+
+### Indicadores de evaluación
+
+| Indicador | Implementación |
+|---|---|
+| IE1 | Prometheus, Grafana, cAdvisor y CloudWatch Logs |
+| IE2 | Despliegue AWS EC2 mediante Docker Compose |
+| IE3 | Dashboard de observabilidad e indicadores CI/CD |
+| IE4 | Documentación técnica de las integraciones |
+| IE5 | SonarQube, Snyk y protección de ramas |
+| IE6 | Demostración de bloqueo ante fallos de calidad |
+
+### Resultados obtenidos
+
+- 137 pruebas automatizadas aprobadas en la validación E3.
+- Cobertura de pruebas del 93,2% en el pipeline #59.
+- Tiempo de despliegue simulado y validación: 35,4 segundos.
+- Cinco targets de Prometheus disponibles en el entorno local.
+- Dashboard final de 15 paneles de indicadores.
+- Quality Gate de SonarQube aprobado.
+- Seis servicios integrados con AWS CloudWatch Logs.
+- Protección de las ramas main y develop.
+- Bloqueo de construcción y despliegue ante un
+  incumplimiento de calidad.
+
+### Trazabilidad de la implementación
+
+| Pull Request | Implementación |
+|---|---|
+| #26 | Seguridad de imágenes Docker |
+| #27 | Observabilidad y monitoreo |
+| #28 | AWS EC2 y CloudWatch |
+| #29 | SonarQube Cloud y Quality Gate |
+| #30 | Indicadores CI/CD |
+| #31 | Prueba de bloqueo IE6, cerrada sin fusionar |
+| #32 | Documentación y evidencias |
+
+### Documentación técnica
+
+- [Observabilidad](docs/devops/OBSERVABILIDAD.md)
+- [Despliegue AWS](docs/devops/DESPLIEGUE_AWS.md)
+- [Política de calidad](docs/devops/POLITICA_CALIDAD.md)
+- [Protección de ramas](docs/devops/branch-protection.json)
+- [Evidencias E3](capturas/E3/)
+- [GitHub Actions](https://github.com/D1E60-C4RR1LL0/despensa-inteligente-api/actions)
+
+### Limitaciones del entorno
+
+- AWS Academy dispone de sesiones y presupuesto limitados.
+- El despliegue en EC2 se automatiza mediante un script Bash.
+- Los indicadores CI/CD se generan automáticamente,
+  pero su transferencia a Prometheus es manual.
+- Los resultados de los dashboards corresponden a las
+  ejecuciones y ambientes identificados en las evidencias.
 
 
 ## Licencia
